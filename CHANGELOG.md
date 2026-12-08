@@ -10,6 +10,13 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ## [Unreleased]
 
+## [v3.2.1] - 2026-12-08
+
+### Security
+
+- Update lxml to 6.2.1 for XML parsing security fixes.
+- Apply Debian security updates for PAM, Zstandard, and zlib in the Docker image.
+
 ## [v3.2.0] - 2026-11-25
 
 ### Added
