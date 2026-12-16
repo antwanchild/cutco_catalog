@@ -10,6 +10,16 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ## [Unreleased]
 
+## [v3.2.2] - 2026-12-16
+
+### Changed
+
+- Update Ruff to 0.17.7 for development and CI lint checks.
+
+### Security
+
+- Apply the Debian `bsdutils` security update in the Docker image.
+
 ## [v3.2.1] - 2026-12-08
 
 ### Security
