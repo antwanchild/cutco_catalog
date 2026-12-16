@@ -16,7 +16,8 @@ ENV GIT_SHA=${GIT_SHA}
 # Apply Debian security updates to packages inherited from the base image.
 RUN apt-get update && \
     apt-get install -y --only-upgrade --no-install-recommends \
-        bsdutils libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g && \
+        bsdutils libc-bin libc6 \
+        libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g && \
     apt-get install -y --no-install-recommends \
     libxml2 libxslt1.1 gosu tzdata && \
     rm -rf /var/lib/apt/lists/*
