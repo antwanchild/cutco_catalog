@@ -10,6 +10,12 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ## [Unreleased]
 
+## [v3.2.3] - 2026-12-16
+
+### Changed
+
+- Update the Docker runtime to Python 3.15.3.
+
 ## [v3.2.2] - 2026-12-16
 
 ### Changed
