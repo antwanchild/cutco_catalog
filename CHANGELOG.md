@@ -18,7 +18,7 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ### Security
 
-- Apply the Debian `bsdutils` security update in the Docker image.
+- Apply Debian security updates for `bsdutils` and glibc in the Docker image.
 
 ## [v3.2.1] - 2026-12-08
 
