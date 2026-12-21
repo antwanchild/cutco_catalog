@@ -44,7 +44,9 @@ jobs:
               gh pr merge --squash --auto --match-head-commit "$HEAD_SHA" "$PR_URL"
               exit 0
             fi
-            sleep 10
+            if (( attempt < 12 )); then
+              sleep 10
+            fi
           done
           echo "::warning::Expected required checks are missing; leaving this PR for manual review."
         env:
