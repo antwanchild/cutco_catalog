@@ -7,12 +7,14 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  checks: read
+  statuses: read
 
 jobs:
   auto-merge:
     name: Auto-merge minor & patch
     runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'master'
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -24,9 +26,29 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Auto-merge non-major updates
-        if: steps.meta.outputs.update-type != 'version-update:semver-major'
-        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Auto-merge minor and patch updates
+        if: steps.meta.outputs.update-type == 'version-update:semver-minor' || steps.meta.outputs.update-type == 'version-update:semver-patch'
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.allow_auto_merge')" != "true" ]]; then
+            echo "::warning::Repository auto-merge is disabled; leaving this PR for manual review."
+            exit 0
+          fi
+
+          # gh pr merge --auto may merge immediately if checks are not required.
+          # Wait for the expected required checks to register; never bypass them.
+          for attempt in {1..12}; do
+            checks="$(gh pr checks "$PR_URL" --required --json name 2>/dev/null || true)"
+            if jq -e --argjson expected "$REQUIRED_CHECKS" \
+              'type == "array" and (($expected - map(.name)) | length == 0)' \
+              <<< "$checks" >/dev/null 2>&1; then
+              gh pr merge --squash --auto --match-head-commit "$HEAD_SHA" "$PR_URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::warning::Expected required checks are missing; leaving this PR for manual review."
         env:
+          REQUIRED_CHECKS: '["Lint","Tests","Coverage","Perf","Smoke (windows-latest)","Imports (windows-latest)","Security Scan","Validate release notes","Preview Gate"]'
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
