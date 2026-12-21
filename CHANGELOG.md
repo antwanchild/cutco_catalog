@@ -10,6 +10,13 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ## [Unreleased]
 
+## [v3.2.4] - 2026-12-21
+
+### Fixed
+
+- Prevent development-only dependency updates from requiring an application
+  release while retaining CI checks and curated notes for runtime changes.
+
 ## [v3.2.3] - 2026-12-16
 
 ### Changed
