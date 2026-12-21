@@ -101,7 +101,8 @@ to validate the expected version without pushing. Refresh the version if another
 release merges first. See `RELEASING.md` for the preparation process.
 Use Conventional Commit titles: `feat:` for new user capabilities, `fix:` for
 corrections, and `feat!:` or a `BREAKING CHANGE:` footer for breaking changes.
-Other non-documentation-only changes currently also produce patch releases.
+Other changes produce patch releases unless they touch only Markdown and/or
+`requirements-dev.txt`. Development-dependency-only changes still run CI.
 Do not run `scripts/release_tag.sh` without `--check` for local validation:
 it creates and pushes a release tag. The `--check` mode is read-only.
 

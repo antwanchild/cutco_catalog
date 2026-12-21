@@ -1,8 +1,10 @@
 # Releasing
 
 This repo uses Conventional Commits style messages and auto-tags releases from the
-latest non-documentation-only commit on `master`. A Markdown-only push does not
-create a release or rebuild the container image; the manual release-repair workflow
+latest release-producing commit on `master`. A push changing only Markdown and/or
+`requirements-dev.txt` does not create a release or rebuild the container image;
+CI still validates development dependency changes. Runtime dependency changes in
+`requirements.txt` still require a release; the manual release-repair workflow
 remains available when needed.
 
 ## Version Bumps
@@ -98,9 +100,9 @@ Discord notifications format Markdown headings as bold section labels and join
 soft-wrapped prose and bullets for embed display. GitHub release notes retain
 the original Markdown.
 The `Changelog` PR workflow validates the intended squash title against current
-tags for PRs containing non-Markdown changes. Changing the title reruns that check.
+tags for PRs changing files other than Markdown and `requirements-dev.txt`. Changing the title reruns that check.
 
-Markdown-only PRs may leave entries in Unreleased until the next release-producing
+Markdown/dev-dependency-only PRs may leave entries in Unreleased until the next release-producing
 PR. Do not run `scripts/release_tag.sh` without `--check` for local validation.
 A failed run from before this fix still uses the old script; merge this fix to
 start a new release run rather than rerunning the old commit.
