@@ -32,22 +32,28 @@
 
 {% if skipped_details %}
 <div class="form-card variant-sync-preview-section">
-  <h2>Skipped Items</h2>
-  <p class="muted">These items were ignored because they didn’t expose a clear variant set during the scan.</p>
-  <table class="data-table compact">
-    <thead>
-      <tr><th>Item</th><th>SKU</th><th>Reason</th></tr>
-    </thead>
-    <tbody>
-      {% for entry in skipped_details %}
-      <tr>
-        <td>{{ entry.item }}</td>
-        <td class="mono">{{ entry.sku }}</td>
-        <td>{{ entry.reason }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <h2>Skipped Items ({{ skipped_items }})</h2>
+  <p class="muted">Expand a reason to see the items skipped during the scan.</p>
+  {% for reason, entries in skipped_details | groupby('reason', case_sensitive=true) %}
+  <details class="diff-section variant-sync-skipped-group">
+    <summary><span class="variant-sync-skipped-toggle" aria-hidden="true">▸</span> {{ reason }} ({{ entries | length }})</summary>
+    <div class="table-wrap">
+      <table class="data-table compact">
+        <thead>
+          <tr><th scope="col">Item</th><th scope="col">SKU</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td>{{ entry.item }}</td>
+            <td class="mono">{{ entry.sku }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endfor %}
 </div>
 {% endif %}
 

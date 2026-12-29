@@ -1963,6 +1963,8 @@ textarea { resize: vertical; }
 .diff-section[open] summary { border-bottom: 1px solid var(--border); }
 .muted-summary { color: var(--muted); font-weight: 400; }
 .diff-section .table-wrap { border-radius: 0 0 var(--radius) var(--radius); }
+.variant-sync-skipped-toggle { display: inline-block; }
+.variant-sync-skipped-group[open] .variant-sync-skipped-toggle { transform: rotate(90deg); }
 .import-sku-group {
   margin-bottom: .8rem;
   background: var(--bg2);
