@@ -10,6 +10,13 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ## [Unreleased]
 
+## [v3.3.0] - 2026-12-29
+
+### Changed
+
+- Group skipped variant sync items by reason in collapsed sections, with item
+  counts and expandable item and SKU lists.
+
 ## [v3.2.4] - 2026-12-21
 
 ### Fixed

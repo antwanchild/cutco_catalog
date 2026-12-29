@@ -1188,6 +1188,7 @@ class CatalogSmokeTests(SmokeBaseTest):
         self.assertIn(b"Sync Summary", confirm_response.data)
         self.assertIn(b"Variants created", confirm_response.data)
         self.assertIn(b"Variant colors detected", confirm_response.data)
+        self.assertNotIn(b"Skipped Items (", confirm_response.data)
 
         with mock.patch(
             "blueprints.data.scrape_item_variant_colors",
@@ -1216,6 +1217,60 @@ class CatalogSmokeTests(SmokeBaseTest):
         )
         self.assertIsNotNone(current_details)
         self.assertFalse(current_details.has_attr("open"))
+
+    def test_variant_sync_result_groups_skipped_items_by_reason(self):
+        self._login_as_admin()
+        self._set_csrf_token()
+        reasons = [
+            "No clear color variants were detected.",
+            "These items use a single fallback variant.",
+            "No clear color variants were detected.",
+        ]
+        preview_items = []
+        for index, reason in enumerate(reasons):
+            item_id, _variant_id = self._add_catalog_item(
+                name=f"Skipped Item {index}", sku=f"SKIP-{index}"
+            )
+            preview_items.append(
+                {"item_id": item_id, "status": "skipped", "skip_reason": reason}
+            )
+
+        response = self.client.post(
+            "/variant-sync/confirm",
+            data={
+                "csrf_token": "test-csrf-token",
+                "preview_json": json.dumps(
+                    {"items": preview_items, "summary": {"items_scanned": 3}}
+                ),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        soup = BeautifulSoup(response.data, "html.parser")
+        self.assertIsNotNone(soup.find("h2", string="Skipped Items (3)"))
+        groups = soup.select("details.variant-sync-skipped-group")
+        self.assertEqual(len(groups), 2)
+        expected_groups = {
+            f"{reasons[0]} (2)": [
+                ["Skipped Item 0", "SKIP-0"],
+                ["Skipped Item 2", "SKIP-2"],
+            ],
+            f"{reasons[1]} (1)": [["Skipped Item 1", "SKIP-1"]],
+        }
+        actual_groups = {}
+        for group in groups:
+            self.assertFalse(group.has_attr("open"))
+            self.assertEqual(
+                [cell.get_text(strip=True) for cell in group.select("thead th")],
+                ["Item", "SKU"],
+            )
+            summary = group.find("summary")
+            summary.find(attrs={"aria-hidden": "true"}).decompose()
+            actual_groups[summary.get_text(" ", strip=True)] = [
+                [cell.get_text(strip=True) for cell in row.find_all("td")]
+                for row in group.select("tbody tr")
+            ]
+        self.assertEqual(actual_groups, expected_groups)
 
     def test_variant_sync_applies_limited_labels_without_changing_regular_colors(self):
         self._login_as_admin()
