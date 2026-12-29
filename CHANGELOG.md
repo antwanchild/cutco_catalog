@@ -10,6 +10,15 @@ remain available in [GitHub Releases](https://github.com/antwanchild/cutco_catal
 
 ## [Unreleased]
 
+## [v3.3.1] - 2026-12-29
+
+### Fixed
+
+- Restore Discord notifications after Dependabot auto-merges by supporting a
+  repository GitHub App merge token. Configure the existing Dependabot merge app
+  secrets to enable these alerts; merges continue using the default token when
+  the app is not configured.
+
 ## [v3.3.0] - 2026-12-29
 
 ### Changed
