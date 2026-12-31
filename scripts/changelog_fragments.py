@@ -1,6 +1,5 @@
 """Validate and collect curated changelog fragments for Cutco Vault."""
 
-from pathlib import Path
 import re
 
 CATEGORIES = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security", "Docs")

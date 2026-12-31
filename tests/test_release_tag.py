@@ -124,9 +124,8 @@ class ReleaseTagTests(unittest.TestCase):
 
     def test_tampered_archive_fails_before_tag(self):
         path = self.repo / "CHANGELOG.md"
-        path.write_text(
-            path.read_text().replace("Release safely.", "Unreviewed notes.")
-        )
+        tampered = path.read_text().replace("Release safely.", "Unreviewed notes.")
+        path.write_text(tampered)
         result = self.release("--check")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("does not match pending base notes", result.stderr)

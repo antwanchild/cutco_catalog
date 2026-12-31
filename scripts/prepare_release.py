@@ -28,9 +28,8 @@ def next_version(base: str) -> str:
     )
     major, minor, patch = map(int, (previous or "v0.0.0")[1:].split("."))
     revision_range = f"{previous}..{base}" if previous else base
-    messages = git("log", "--first-parent", "--format=%B%x00", revision_range).split(
-        "\0"
-    )
+    log = git("log", "--first-parent", "--format=%B%x00", revision_range)
+    messages = log.split("\0")
     if any(
         re.search(r"^\s*feat(?:\([^)]*\))?!:|^BREAKING CHANGE:", m, re.I | re.M)
         for m in messages
@@ -51,9 +50,8 @@ def base_fragments(base: str) -> dict[str, dict[str, list[str]]]:
         name = Path(path).name
         if path != f"changelog.d/{name}":
             raise ValueError(f"Unexpected nested fragment: {path}")
-        fragments[name] = parse_fragment(
-            git("show", f"{base}:{path}").lstrip("\ufeff")
-        )
+        content = git("show", f"{base}:{path}").lstrip("\ufeff")
+        fragments[name] = parse_fragment(content)
     return fragments
 
 
@@ -85,9 +83,7 @@ def verify(base: str, title: str) -> str:
     tag = match[1]
     expected = next_version(base)
     if tag != expected:
-        raise ValueError(
-            f"Expected {expected} from {base}; refresh release preparation"
-        )
+        raise ValueError(f"Expected {expected}; refresh release preparation")
     fragments = base_fragments(base)
     if read_fragments(Path("changelog.d")):
         raise ValueError("Release preparation must consume all pending fragments")
