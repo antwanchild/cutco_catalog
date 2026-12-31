@@ -15,17 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate the next release section
+      - name: Validate fragments or reviewed release preparation
         env:
-          RELEASE_COMMIT_MSG: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          changed_files="$(git diff --name-only "$BASE_SHA"...HEAD)"
-          if grep -Eqv '(^requirements-dev\.txt$|\.md$)' <<< "$changed_files"; then
-            bash scripts/release_tag.sh --check
-          else
-            echo "Markdown/dev-dependency-only PR: no release notes required."
-          fi
+        run: python3 -m scripts.prepare_release validate --base "$BASE_SHA" --title "$PR_TITLE"

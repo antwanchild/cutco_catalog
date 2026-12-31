@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-COMMIT_MSG=${RELEASE_COMMIT_MSG:-$(git log -1 --pretty=%B)}
+COMMIT_MSG=${RELEASE_COMMIT_MSG:-$(git log -1 --pretty=%s)}
+# GitHub's default squash subject may append the pull request number.
+COMMIT_MSG=$(printf '%s\n' "$COMMIT_MSG" | sed -E 's/ \(#[0-9]+\)$//')
 HEAD_TAG=$(git tag --points-at HEAD --list 'v[0-9]*' --sort=-version:refname | sed -n '1p')
 
 if [ -n "$HEAD_TAG" ]; then
@@ -24,30 +26,11 @@ if [ -n "$HEAD_TAG" ]; then
   exit 0
 fi
 
-LAST_TAG=$(git tag --list 'v[0-9]*' --sort=-version:refname | sed -n '1p')
-LAST_TAG=${LAST_TAG:-v0.0.0}
-VERSION=${LAST_TAG#v}
-IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
-
-if echo "$COMMIT_MSG" | grep -qiE '^feat!|BREAKING CHANGE'; then
-  MAJOR=$((MAJOR + 1))
-  MINOR=0
-  PATCH=0
-elif echo "$COMMIT_MSG" | grep -qiE '^feat'; then
-  MINOR=$((MINOR + 1))
-  PATCH=0
-else
-  PATCH=$((PATCH + 1))
-fi
-
-NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+# The release PR is reviewed and already contains the exact archive. CI must
+# never write to master, and never tag a stale or unprepared release.
+NEW_TAG=$(python3 -m scripts.prepare_release verify --base HEAD^ --title "$COMMIT_MSG")
+VERSION=${NEW_TAG#v}
 echo "Next release: ${NEW_TAG}"
-
-# Notes must already be approved in the PR; never write to protected master.
-if ! python3 scripts/changelog.py notes "$NEW_TAG" >/dev/null; then
-  echo "Finalize CHANGELOG.md for ${NEW_TAG} in the PR before merging." >&2
-  exit 1
-fi
 if [ "${1:-}" = "--check" ]; then
   echo "Curated notes verified for ${NEW_TAG}; no refs changed."
   exit 0
@@ -72,7 +55,7 @@ fi
 
 {
   echo "new_tag=${NEW_TAG}"
-  echo "version=${MAJOR}.${MINOR}.${PATCH}"
+  echo "version=${VERSION}"
   echo "rerun=${RERUN}"
 } >> "$GITHUB_OUTPUT"
 
@@ -80,7 +63,6 @@ fi
   echo "## Release Tag"
   echo ""
   echo "- Commit message: ${COMMIT_MSG}"
-  echo "- Previous tag: ${LAST_TAG}"
   echo "- Computed tag: ${NEW_TAG}"
   echo "- Rerun: $( [ "$RERUN" = "true" ] && echo yes || echo no )"
 } >> "$GITHUB_STEP_SUMMARY"

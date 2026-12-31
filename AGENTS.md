@@ -88,23 +88,22 @@ triggers, and shell quoting. The `docker` PR label opts into preview images afte
 
 ## Changelog, PRs, and releases
 
-Follow `RELEASING.md` and `.github/PULL_REQUEST_TEMPLATE.md`. Every release-producing
-PR needs a user-facing bullet under `CHANGELOG.md`'s `Unreleased` section, including
-dependency updates. Use only relevant categories and explain required upgrade
-steps for breaking configuration, authentication, or schema changes. Markdown-only
-work can add a Docs entry for the next release.
+Follow `RELEASING.md` and `.github/PULL_REQUEST_TEMPLATE.md`. Add a unique
+user-facing Markdown fragment under `changelog.d/` for every release-producing
+PR, including runtime dependency changes. Markdown-only and development-only
+dependency changes may omit a fragment. Use relevant categories and explain
+required upgrade steps for breaking configuration, authentication or schema changes.
 
-Before merging a release-producing PR, finalize Unreleased into the expected
-version section using `scripts/changelog.py finalize vX.Y.Z`. Commit that change
-in the PR. Run `RELEASE_COMMIT_MSG="<squash title>" bash scripts/release_tag.sh --check`
-to validate the expected version without pushing. Refresh the version if another
-release merges first. See `RELEASING.md` for the preparation process.
-Use Conventional Commit titles: `feat:` for new user capabilities, `fix:` for
-corrections, and `feat!:` or a `BREAKING CHANGE:` footer for breaking changes.
-Other changes produce patch releases unless they touch only Markdown and/or
-`requirements-dev.txt`. Development-dependency-only changes still run CI.
-Do not run `scripts/release_tag.sh` without `--check` for local validation:
-it creates and pushes a release tag. The `--check` mode is read-only.
+Do not finalize a version or edit published history in an ordinary PR. Prepare
+releases separately, from an up-to-date clean branch off master via
+`python -m scripts.prepare_release prepare`. Review and submit the exact
+generated archive with the printed `chore(release): vX.Y.Z` PR title.
+CI checks the selected version, complete notes, and fragment deletions before
+the release workflow tags the reviewed merge commit. Never bypass master branch
+protection. Use Conventional Commit titles: feat for new user capabilities, fix
+for corrections, and feat! or BREAKING CHANGE for breaking changes. The highest
+bump across merged commits since the previous tag determines the next version.
+Do not run `scripts/release_tag.sh` without `--check` for local validation.
 
 When changing shared agent guidance, edit this file. Keep `CLAUDE.md` as the small
 entry point that imports it, and keep README development instructions consistent.
