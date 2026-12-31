@@ -13,9 +13,12 @@ on:
         type: string
   push:
     branches: [master]
-    paths-ignore:
-      - "**/*.md"
-      - "requirements-dev.txt"
+    paths:
+      - "CHANGELOG.md"
+
+concurrency:
+  group: cutco-release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -25,9 +28,13 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  # ── Auto-tag (runs on master push, derives version from commit message) ───
+  # Only reviewed release-preparation merges (or explicit repairs) publish.
   auto-tag:
     name: Auto Tag
+    if: >
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+       startsWith(github.event.head_commit.message, 'chore(release): v'))
     runs-on: ubuntu-latest
     outputs:
       new_tag: ${{ steps.tag.outputs.new_tag }}

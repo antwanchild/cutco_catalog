@@ -25,25 +25,43 @@ class ReleaseTagTests(unittest.TestCase):
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GITHUB_OUTPUT": str(self.root / "output"),
             "GITHUB_STEP_SUMMARY": str(self.root / "summary"),
-            "RELEASE_COMMIT_MSG": "fix: release safely",
+            "RELEASE_COMMIT_MSG": "chore(release): v1.0.1",
         }
         self.git("init", "--initial-branch=master")
         self.git("config", "user.name", "Release Test")
         self.git("config", "user.email", "release@example.invalid")
         (self.repo / "seed").write_text("seed\n")
+        (self.repo / ".gitignore").write_text("__pycache__/\n")
         self.git("add", ".")
         self.git("commit", "-m", "initial")
         self.git("tag", "v1.0.0")
         (self.repo / "scripts").mkdir()
         source = Path(__file__).resolve().parents[1] / "scripts"
-        for name in ("release_tag.sh", "changelog.py"):
+        for name in (
+            "release_tag.sh",
+            "changelog.py",
+            "changelog_fragments.py",
+            "prepare_release.py",
+        ):
             shutil.copy(source / name, self.repo / "scripts" / name)
-        (self.repo / "CHANGELOG.md").write_text(
-            "# Changelog\n\n## [Unreleased]\n\n"
-            "## [v1.0.1] - 2026-11-24\n\n### Fixed\n\n- Release safely.\n"
-        )
+        (self.repo / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n")
+        fragments = self.repo / "changelog.d"
+        fragments.mkdir()
+        (fragments / "README.md").write_text("# Fragments\n")
+        (fragments / "fix.md").write_text("### Fixed\n\n- Release safely.\n")
         self.git("add", ".")
         self.git("commit", "-m", "fix: release safely")
+        result = subprocess.run(
+            ["python3", "-m", "scripts.prepare_release", "prepare"],
+            cwd=self.repo,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertIn("chore(release): v1.0.1", result.stdout)
+        self.git("add", ".")
+        self.git("commit", "-m", "chore(release): v1.0.1")
         self.approved_sha = self.git("rev-parse", "HEAD")
         self.git("init", "--bare", str(self.remote))
         self.git("remote", "add", "origin", str(self.remote))
@@ -103,6 +121,80 @@ class ReleaseTagTests(unittest.TestCase):
         self.assertEqual(self.git("tag", "--list", "v1.0.1"), "")
         self.assertEqual(self.git("ls-remote", "origin", "refs/tags/v1.0.1"), "")
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_tampered_archive_fails_before_tag(self):
+        path = self.repo / "CHANGELOG.md"
+        path.write_text(
+            path.read_text().replace("Release safely.", "Unreviewed notes.")
+        )
+        result = self.release("--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not match pending base notes", result.stderr)
+        self.assertEqual(self.git("tag", "--list", "v1.0.1"), "")
+
+    def test_wrong_version_fails(self):
+        self.env["RELEASE_COMMIT_MSG"] = "chore(release): v1.0.2"
+        result = self.release("--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Expected v1.0.1", result.stderr)
+
+    def validate(self, base, title):
+        return subprocess.run(
+            [
+                "python3",
+                "-m",
+                "scripts.prepare_release",
+                "validate",
+                "--base",
+                base,
+                "--title",
+                title,
+            ],
+            cwd=self.repo,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_ordinary_pr_requires_new_fragment_but_not_for_dev_dependencies(self):
+        self.git("checkout", "--detach", "HEAD^")
+        base = self.git("rev-parse", "HEAD")
+        (self.repo / "requirements-dev.txt").write_text("test-only==1\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "chore: test dependency")
+        self.assertEqual(self.validate(base, "chore: test dependency").returncode, 0)
+        (self.repo / "app.py").write_text("print('new feature')\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "feat: improve app")
+        missing = self.validate(base, "feat: improve app")
+        self.assertNotEqual(missing.returncode, 0)
+        (self.repo / "changelog.d" / "feature.md").write_text(
+            "### Added\n\n- New feature.\n"
+        )
+        self.git("add", ".")
+        self.git("commit", "-m", "docs: curate notes")
+        valid = self.validate(base, "feat: improve app")
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        result = subprocess.run(
+            ["python3", "-m", "scripts.prepare_release", "prepare"],
+            cwd=self.repo,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertIn("chore(release): v1.1.0", result.stdout)
+        text = (self.repo / "CHANGELOG.md").read_text()
+        self.assertIn("- New feature.", text)
+        self.assertIn("- Release safely.", text)
+        self.assertFalse((self.repo / "changelog.d" / "feature.md").exists())
+
+    def test_rejects_archive_if_new_fragments_merge(self):
+        (self.repo / "changelog.d" / "new.md").write_text("### Fixed\n- New fix.\n")
+        result = self.release("--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("consume all pending fragments", result.stderr)
 
     def test_missing_notes_fail_before_creating_tag(self):
         (self.repo / "CHANGELOG.md").write_text("## [Unreleased]\n- Pending.\n")

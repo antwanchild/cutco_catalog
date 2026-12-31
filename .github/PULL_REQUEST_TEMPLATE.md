@@ -16,16 +16,13 @@
 
 ## Changelog
 
-- [ ] Added a user-facing entry under `Unreleased` in `CHANGELOG.md`
-- [ ] Finalized the expected version section in this PR (required for release-producing changes)
+- [ ] Added a unique user-facing fragment under `changelog.d/`
+- [ ] Release-preparation PR only: generated the versioned archive and consumed fragments
 - [ ] No entry needed (explain why below)
-<!-- Add an entry and finalize it for release-producing PRs, or explain why no
-entry is needed. Every release-producing PR needs an entry, including dependency
-updates. Use Added, Changed, Deprecated, Removed, Fixed, Security, or Docs as
-appropriate. Before merging a release-producing PR, finalize Unreleased for the
-version calculated from the intended squash title and latest release tag. Commit
-the dated section here and rerun the read-only release check. Refresh it if another
-release merges first. See RELEASING.md for commands. -->
+<!-- Ordinary release-producing PRs need a fragment, including runtime
+dependency updates. Only a separate reviewed release-preparation PR generated
+by scripts.prepare_release edits CHANGELOG.md and deletes consumed fragments.
+See RELEASING.md. -->
 
 ## Related documentation
 
